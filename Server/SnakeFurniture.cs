@@ -15,7 +15,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Hawks's SR-3M Metal Gear Solid Δ";
     public string Author { get; init; } = "Hawks";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("0.1.0");
+    public SemanticVersioning.Version Version { get; init; } = new("0.1.1");
     public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.6");
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
@@ -111,10 +111,16 @@ public sealed class SnakeFurniture(CustomItemService customItems, TemplateTable 
             var book = templates.Handbook.Items.Single(e => e.Id == donor.Id);
             var item = customItems.CreateItemFromClone(new NewItemFromCloneDetails
             {
-                ItemTplToClone = donor.Id, NewId = part.Id, NewItemName = $"hawks_sr3m_snake_{part.Suffix}",
-                ParentId = donor.Parent, HandbookParentId = book.ParentId,
-                HandbookPriceRoubles = CrossoverPrice(part.HandbookBenchmark), FleaPriceRoubles = CrossoverPrice(part.FleaBenchmark),
-                AddToHandbook = true, AddToFleaPriceDb = true, AddToWeaponShelf = false,
+                ItemTplToClone = donor.Id,
+                NewId = part.Id,
+                NewItemName = $"hawks_sr3m_snake_{part.Suffix}",
+                ParentId = donor.Parent,
+                HandbookParentId = book.ParentId,
+                HandbookPriceRoubles = CrossoverPrice(part.HandbookBenchmark),
+                FleaPriceRoubles = CrossoverPrice(part.FleaBenchmark),
+                AddToHandbook = true,
+                AddToFleaPriceDb = true,
+                AddToWeaponShelf = false,
                 Locales = new()
                 {
                     ["en"] = new() { Name = part.En.Name, ShortName = part.En.ShortName, Description = part.En.Description },
@@ -148,7 +154,9 @@ public sealed class SnakeFurniture(CustomItemService customItems, TemplateTable 
             {
                 var lowerRail = props.Slots!.Single() with
                 {
-                    Id = "732c7e7047dbbceea4091361", Parent = Handguard, Name = "mod_foregrip"
+                    Id = "732c7e7047dbbceea4091361",
+                    Parent = Handguard,
+                    Name = "mod_foregrip"
                 };
                 lowerRail.Properties!.Filters!.Single().Filter = [Rk0, Foregrip];
                 props.Slots = [lowerRail];
@@ -167,11 +175,6 @@ public sealed class SnakeFurniture(CustomItemService customItems, TemplateTable 
                 if (slot.Name == "mod_pistol_grip" && filter.Filter!.Contains(ValGrip)) filter.Filter.Add(Grip);
                 if (slot.Name == "mod_muzzle" && filter.Filter!.Contains(NativeSilencer)) filter.Filter.Add(Osprey);
                 if (slot.Name == "mod_reciever" && filter.Filter!.Contains(NativeCover)) filter.Filter.Add(DustCover);
-                if (slot.Name == "mod_magazine")
-                {
-                    if (filter.Filter!.Contains(OriginalMag20)) filter.Filter.Add(Mag22);
-                    if (filter.Filter.Contains(OriginalMag30)) filter.Filter.UnionWith([Mag45, Mag45Plain]);
-                }
                 if (slot.Name == "mod_mount_000" && filter.Filter!.Contains(OriginalMount)) filter.Filter.Add(SideMount);
                 if (slot.Name != "mod_handguard") continue;
                 if (filter.Filter!.Contains(NativeHandguard)) filter.Filter.Add(Handguard);
@@ -185,6 +188,19 @@ public sealed class SnakeFurniture(CustomItemService customItems, TemplateTable 
                 }
             }
         }
+        // Follow the native magazine accepted by each slot, including modded hosts.
+        foreach (var host in templates.Items.Values)
+            foreach (var slot in host.Properties?.Slots ?? [])
+            {
+                if (slot.Name != "mod_magazine") continue;
+                foreach (var filter in slot.Properties?.Filters ?? [])
+                {
+                    var allowed = filter.Filter;
+                    if (allowed == null) continue;
+                    if (allowed.Contains(OriginalMag20)) allowed.Add(Mag22);
+                    if (allowed.Contains(OriginalMag30)) allowed.UnionWith([Mag45, Mag45Plain]);
+                }
+            }
         return Task.CompletedTask;
     }
 }
